@@ -1,7 +1,7 @@
 import { cacheLife } from "next/cache";
 import type { Point } from "geojson";
 import type { OutageReport, PowerOutage } from "@/types/flood";
-import { BAY_COUNTIES, queryGeoJson } from "./arcgis";
+import { REGION_COUNTIES_UPPER, queryGeoJson } from "./arcgis";
 
 /**
  * Cal OES statewide outage layer. It mirrors the utilities' public outage maps
@@ -10,7 +10,7 @@ import { BAY_COUNTIES, queryGeoJson } from "./arcgis";
 const SERVICE =
   "https://services.arcgis.com/BLN4oKB0N1YSgvY8/arcgis/rest/services/Power_Outages_(View)/FeatureServer";
 
-const WHERE = `County IN (${BAY_COUNTIES.map((c) => `'${c}'`).join(",")}) AND OutageStatus = 'Active'`;
+const WHERE = `County IN (${REGION_COUNTIES_UPPER.map((c) => `'${c}'`).join(",")}) AND OutageStatus = 'Active'`;
 
 interface OutageProps {
   IncidentId: string | null;
@@ -47,7 +47,7 @@ function readableCause(raw: string | null): string | null {
 
 const titleCase =(s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
-export async function getBayAreaOutages(): Promise<OutageReport> {
+export async function getOutages(): Promise<OutageReport> {
   "use cache";
   cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
 

@@ -1,21 +1,13 @@
 import { cacheLife } from "next/cache";
 import type { RainPoint, TimePoint } from "@/types/flood";
+import { REGION, type Station } from "@/lib/region";
 import { getJson, settled } from "./http";
 
 const HOUR = 3_600_000;
 const MM_PER_INCH = 25.4;
 
-/** Spread across the region's microclimates: the hills get several times the valleys' rain. */
-const POINTS = [
-  { id: "santa-rosa", name: "Santa Rosa", lat: 38.4404, lon: -122.7141 },
-  { id: "napa", name: "Napa", lat: 38.2975, lon: -122.2869 },
-  { id: "marin", name: "Mill Valley", lat: 37.906, lon: -122.545 },
-  { id: "sf", name: "San Francisco", lat: 37.7749, lon: -122.4194 },
-  { id: "east-bay", name: "Walnut Creek", lat: 37.9101, lon: -122.0652 },
-  { id: "peninsula", name: "Half Moon Bay", lat: 37.4636, lon: -122.4286 },
-  { id: "south-bay", name: "San Jose", lat: 37.3382, lon: -121.8863 },
-  { id: "santa-cruz-mtns", name: "Santa Cruz Mtns", lat: 37.05, lon: -122.05 },
-] as const;
+/** Forecast points chosen per region (see lib/region). */
+const POINTS = REGION.rainPoints;
 
 interface GridValue {
   validTime: string; // "2026-11-18T18:00:00+00:00/PT6H"
@@ -56,7 +48,7 @@ function toHourly(values: GridValue[]): TimePoint[] {
 const sumBetween = (pts: TimePoint[], from: number, to: number) =>
   pts.filter((p) => Date.parse(p.t) >= from && Date.parse(p.t) < to).reduce((s, p) => s + p.v, 0);
 
-async function getPoint(pt: (typeof POINTS)[number]): Promise<RainPoint> {
+async function getPoint(pt: Station): Promise<RainPoint> {
   const grid = await gridFor(pt.lat, pt.lon);
   const data = await getJson<{ properties: { quantitativePrecipitation: { values: GridValue[] } } }>(grid, {
     accept: "application/geo+json",

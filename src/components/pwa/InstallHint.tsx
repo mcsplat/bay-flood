@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
+import { REGION } from "@/lib/region";
 
 const DISMISS_KEY = "bfw-install-hint-dismissed";
 
@@ -65,12 +66,12 @@ export function InstallHint() {
 
   return (
     <section
-      aria-label="Install Bay Flood Watch"
+      aria-label={`Install ${REGION.name}`}
       className="flex items-start gap-3 rounded-xl border border-accent/30 bg-accent-soft p-3"
     >
       <Image src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-xl" />
       <div className="min-w-0 flex-1 text-[13px] leading-snug">
-        <p className="font-semibold">Install Bay Flood Watch</p>
+        <p className="font-semibold">Install {REGION.name}</p>
         {platform === "ios" ? (
           <p className="text-muted">
             Tap{" "}

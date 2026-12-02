@@ -2,6 +2,7 @@ import type { FloodAlert, Selection } from "@/types/flood";
 import { ALERT_RANK } from "@/lib/categories";
 import { formatRelative, formatTime } from "@/lib/format";
 import { AlertKindBadge, Card, SectionTitle } from "@/components/ui/Badge";
+import { REGION } from "@/lib/region";
 
 interface Props {
   alerts: FloodAlert[];
@@ -16,7 +17,7 @@ export function AlertList({ alerts, onSelect }: Props) {
     <Card>
       <SectionTitle>National Weather Service alerts</SectionTitle>
       {sorted.length === 0 ? (
-        <p className="text-sm text-muted">No flood, coastal, or surf alerts for the Bay Area.</p>
+        <p className="text-sm text-muted">No flood, coastal, or surf alerts for {REGION.place}.</p>
       ) : (
         <ul className="-mx-2 divide-y divide-border">
           {sorted.map((a) => (

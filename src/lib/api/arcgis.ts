@@ -1,21 +1,9 @@
 import type { Feature, FeatureCollection, Geometry } from "geojson";
+import { REGION } from "@/lib/region";
 import { getJson } from "./http";
 
-/** Same envelope used for NWPS gauges: Santa Rosa → Santa Cruz, Bodega → Brentwood. */
-export const BAY_ENVELOPE = "-123.3,36.9,-121.4,38.8";
-
-export const BAY_COUNTIES = [
-  "ALAMEDA",
-  "CONTRA COSTA",
-  "MARIN",
-  "NAPA",
-  "SAN FRANCISCO",
-  "SAN MATEO",
-  "SANTA CLARA",
-  "SANTA CRUZ",
-  "SOLANO",
-  "SONOMA",
-];
+/** Region counties in Cal OES spelling (upper case). */
+export const REGION_COUNTIES_UPPER = REGION.counties.map((c) => c.toUpperCase());
 
 /**
  * Query an ArcGIS FeatureServer layer as GeoJSON, following

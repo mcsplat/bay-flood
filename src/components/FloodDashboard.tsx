@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useState, type CSSProperties } from "react";
+import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import type { Selection } from "@/types/flood";
 import { useFloodData } from "@/hooks/useFloodData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useLayers } from "@/hooks/useLayers";
 import { formatRelative } from "@/lib/format";
 import { AppHeader } from "@/components/brand/AppHeader";
+import { useTsunamiZones } from "@/hooks/useTsunamiZones";
+import { activeTsunamiAlert } from "@/lib/tsunami";
+import { RegionSwitchHint } from "@/components/brand/RegionSwitch";
 import { FloodMap } from "@/components/map/FloodMap";
 import { LayerToggles } from "@/components/map/LayerToggles";
 import { PanelBody } from "@/components/panel/PanelBody";
@@ -20,9 +23,22 @@ import { SheetHeader } from "@/components/sheet/SheetHeader";
 export function FloodDashboard() {
   const data = useFloodData();
   const isMobile = useIsMobile();
-  const { gauges, tides, outages, cameras, closures } = data;
+  const { gauges, tides, outages, cameras, closures, evacuations } = data;
 
-  const [layers, setLayers] = useLayers();
+  const [savedLayers, setLayers] = useLayers();
+  // A tsunami alert switches the hazard areas on, until the visitor turns them off.
+  const tsunamiAlert = useMemo(() => activeTsunamiAlert(data.alerts), [data.alerts]);
+  const [tsunamiDismissed, setTsunamiDismissed] = useState(false);
+  const autoTsunami = !!tsunamiAlert && !tsunamiDismissed;
+  const layers = useMemo(() => ({ ...savedLayers, tsunami: savedLayers.tsunami || autoTsunami }), [savedLayers, autoTsunami]);
+  const changeLayers = useCallback(
+    (next: typeof layers) => {
+      if (autoTsunami && !next.tsunami) setTsunamiDismissed(true);
+      setLayers(next);
+    },
+    [autoTsunami, setLayers],
+  );
+  const tsunami = useTsunamiZones(layers.tsunami);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [focus, setFocus] = useState<[number, number] | null>(null);
   const [snap, setSnap] = useState<Snap>("peek");
@@ -44,10 +60,12 @@ export function FloodDashboard() {
                 ? cameras.find((c) => c.id === s.id)
                 : s.type === "closure"
                   ? closures.find((c) => c.id === s.id)
-                  : null;
+                  : s.type === "evacuation"
+                    ? evacuations.find((z) => z.id === s.id)
+                    : null;
       if (point) setFocus([point.lon, point.lat]);
     },
-    [gauges, tides, outages, cameras, closures],
+    [gauges, tides, outages, cameras, closures, evacuations],
   );
 
   const status = data.offline
@@ -58,7 +76,7 @@ export function FloodDashboard() {
   const bottomInset = isMobile ? sheetH : 0;
 
   const body = (
-    <PanelBody data={data} selection={selection} onSelect={select} onBack={() => setSelection(null)} onFocus={setFocus} />
+    <PanelBody data={data} tsunami={tsunami} tsunamiAlert={tsunamiAlert} selection={selection} onSelect={select} onBack={() => setSelection(null)} onFocus={setFocus} />
   );
 
   return (
@@ -75,13 +93,16 @@ export function FloodDashboard() {
           outages={outages}
           cameras={cameras}
           closures={closures}
+          evacuations={evacuations}
+          tsunami={tsunami}
           layers={layers}
           selection={selection}
           focus={focus}
           onSelect={select}
           bottomInset={bottomInset}
         />
-        <LayerToggles layers={layers} onChange={setLayers} />
+        <LayerToggles layers={layers} onChange={changeLayers} />
+        <RegionSwitchHint />
       </main>
 
       {isMobile ? (
@@ -89,7 +110,7 @@ export function FloodDashboard() {
           snap={snap}
           onSnapChange={setSnap}
           onHeightChange={setSheetH}
-          header={<SheetHeader alerts={data.alerts} outlook={data.outlook} status={status} offline={data.offline} />}
+          header={<SheetHeader evacuations={evacuations} alerts={data.alerts} outlook={data.outlook} status={status} offline={data.offline} />}
         >
           {body}
         </BottomSheet>

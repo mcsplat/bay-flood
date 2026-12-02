@@ -1,28 +1,14 @@
 import { cacheLife } from "next/cache";
 import type { TrafficCamera } from "@/types/flood";
+import { REGION, cwwpFeed, inRegion } from "@/lib/region";
 import { getJson, settled } from "./http";
 
 /**
- * Caltrans CWWP2 CCTV inventory. District 4 is the Bay Area; District 5 adds
- * Santa Cruz County. The camera list changes rarely; images update by URL.
+ * Caltrans CWWP2 CCTV inventory for the region's districts, kept to the region's counties
+ * and map envelope. The camera list changes rarely; images update by URL.
  */
-const FEEDS = [
-  "https://cwwp2.dot.ca.gov/data/d4/cctv/cctvStatusD04.json",
-  "https://cwwp2.dot.ca.gov/data/d5/cctv/cctvStatusD05.json",
-];
-
-const BAY_COUNTIES = new Set([
-  "Alameda",
-  "Contra Costa",
-  "Marin",
-  "Napa",
-  "San Francisco",
-  "San Mateo",
-  "Santa Clara",
-  "Santa Cruz",
-  "Solano",
-  "Sonoma",
-]);
+const FEEDS = REGION.caltransDistricts.map((d) => cwwpFeed(d, "cctv"));
+const COUNTIES = new Set(REGION.counties);
 
 interface CwwpCamera {
   cctv: {
@@ -52,7 +38,7 @@ function cleanName(raw: string): string {
   return raw.replace(/^[A-Z]*\d+[A-Z]*\s*--\s*/, "").replace(/\s+:\s+/, ": ").trim();
 }
 
-export async function getBayAreaCameras(): Promise<TrafficCamera[]> {
+export async function getCameras(): Promise<TrafficCamera[]> {
   "use cache";
   cacheLife("hours");
 
@@ -65,7 +51,7 @@ export async function getBayAreaCameras(): Promise<TrafficCamera[]> {
       const lat = Number(loc.latitude);
       const lon = Number(loc.longitude);
       const image = c.imageData.static.currentImageURL;
-      if (c.inService !== "true" || !BAY_COUNTIES.has(loc.county) || !isUrl(image) || !lat || !lon) return [];
+      if (c.inService !== "true" || !COUNTIES.has(loc.county) || !isUrl(image) || !lat || !lon || !inRegion(lon, lat)) return [];
       return [
         {
           id: `d${loc.district}-${c.index}`,

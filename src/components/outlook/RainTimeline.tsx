@@ -3,6 +3,7 @@
 import type { OutlookMoment, TimePoint } from "@/types/flood";
 import { CATEGORY_COLOR } from "@/lib/categories";
 import { useNow } from "@/hooks/useNow";
+import { REGION } from "@/lib/region";
 
 const W = 360;
 const H = 92;
@@ -18,7 +19,7 @@ interface Props {
 }
 
 /**
- * Next 48 hours at a glance: Bay-average rain as bars, with markers for risky high tides,
+ * Next 48 hours at a glance: region-average rain as bars, with markers for risky high tides,
  * river crests, and possible flood-stage crossings along the top.
  */
 export function RainTimeline({ rain, moments }: Props) {
@@ -39,7 +40,7 @@ export function RainTimeline({ rain, moments }: Props) {
 
   return (
     <figure>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Bay Area average rain forecast, next 48 hours: about ${total.toFixed(2)} inches total`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${REGION.place[0].toUpperCase()}${REGION.place.slice(1)} average rain forecast, next 48 hours: about ${total.toFixed(2)} inches total`}>
         <line x1={PAD.left} x2={W - PAD.right} y1={PAD.top} y2={PAD.top} stroke="var(--border)" strokeDasharray="1 3" />
         <text x={PAD.left - 3} y={PAD.top + 3} fontSize={8} fill="var(--muted)" textAnchor="end">{maxRate.toFixed(2)}</text>
         <text x={PAD.left - 3} y={PAD.top + 12} fontSize={7} fill="var(--muted)" textAnchor="end">in/hr</text>
@@ -87,7 +88,7 @@ export function RainTimeline({ rain, moments }: Props) {
         <text x={sx(now) + 2} y={H - 5} fontSize={8} fontWeight={600} fill="var(--foreground)">now</text>
       </svg>
       <figcaption className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-muted">
-        <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#60a5fa]" aria-hidden />Rain (Bay average)</span>
+        <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#60a5fa]" aria-hidden />Rain ({REGION.id === "bay" ? "Bay" : "region"} average)</span>
         <span className="inline-flex items-center gap-1"><span className="text-[9px]" aria-hidden>▲</span>Risky high tide</span>
         <span className="inline-flex items-center gap-1"><span aria-hidden>●</span>River crest / flood stage</span>
         <span className="ml-auto tabular-nums">~{total.toFixed(2)} in next 48h</span>

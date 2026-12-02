@@ -1,4 +1,6 @@
-import type { FloodAlert, GaugeSummary, PowerOutage, RoadClosure, TrafficCamera } from "@/types/flood";
+import type { EvacuationZone, TsunamiZone, FloodAlert, GaugeSummary, PowerOutage, RoadClosure, TrafficCamera } from "@/types/flood";
+import { EVAC_COLOR, zonePlace } from "@/lib/evacuations";
+import { TSUNAMI_COLOR } from "@/lib/tsunami";
 import { closureExtent, closureHeadline } from "@/lib/closures";
 import { CLOSURE_FILL, CLOSURE_STORM_FILL } from "./mapIcons";
 import { ALERT_COLOR, CATEGORY_COLOR, CATEGORY_LABEL } from "@/lib/categories";
@@ -52,4 +54,13 @@ export function closureLabel(c: RoadClosure): string {
   const reason = c.stormRelated ? `<span style="color:${color};font-weight:600">${esc(c.reason)}</span>` : esc(c.reason);
   const source = c.source === "chp" ? " · CHP report" : "";
   return label(color, "diamond", closureHeadline(c), `${reason}${source} · ${esc(closureExtent(c))}`, "Details");
+}
+
+export function evacuationLabel(z: EvacuationZone): string {
+  const status = `<span style="color:${EVAC_COLOR[z.status]};font-weight:600">${esc(z.statusLabel)}</span>`;
+  return label(EVAC_COLOR[z.status], "square", z.zoneName, [status, esc(zonePlace(z))].filter(Boolean).join(" · "), "What to do");
+}
+
+export function tsunamiLabel(z: TsunamiZone): string {
+  return label(TSUNAMI_COLOR, "square", "Tsunami Hazard Area", esc(z.county ? `${z.county} County` : "California"), "What to do");
 }

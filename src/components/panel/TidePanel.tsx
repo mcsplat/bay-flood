@@ -7,11 +7,12 @@ import { formatFeet, formatTime, signedFeet } from "@/lib/format";
 import { TimeSeriesChart, type ChartThreshold } from "@/components/charts/TimeSeriesChart";
 import { BackButton } from "./AlertList";
 import { Card, CategoryBadge, SectionTitle } from "@/components/ui/Badge";
+import { REGION } from "@/lib/region";
 
 export function TideList({ tides, onSelect }: { tides: TideStationReport[]; onSelect: (s: Selection) => void }) {
   return (
     <Card>
-      <SectionTitle>Bay water levels</SectionTitle>
+      <SectionTitle>{REGION.tidePanel}</SectionTitle>
       <ul className="-mx-2 divide-y divide-border">
         {tides.map((s) => (
           <li key={s.id}>

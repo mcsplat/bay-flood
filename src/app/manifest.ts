@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
+import { REGION } from "@/lib/region";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Bay Flood Watch",
+    name: REGION.name,
     short_name: "Flood Watch",
-    description: "Live flood alerts, creek gauges, Bay tides, outages, and a 48-hour outlook for the SF Bay Area.",
+    description: `Live flood alerts, creek gauges, ${REGION.tideLayer.toLowerCase()}, outages, and a 48-hour outlook for ${REGION.id === "bay" ? "the SF Bay Area" : REGION.place}.`,
     id: "/",
     start_url: "/",
     scope: "/",

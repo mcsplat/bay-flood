@@ -2,10 +2,10 @@ import { cacheLife } from "next/cache";
 import type { FloodCategory, GaugeDetail, GaugeSummary, TideThresholds, TimePoint } from "@/types/flood";
 import { worst } from "@/lib/categories";
 import { gaugeTrend } from "@/lib/trends";
+import { REGION } from "@/lib/region";
 import { getJson, mapLimit } from "./http";
 
 const NWPS = "https://api.water.noaa.gov/nwps/v1";
-const BAY_BBOX = { xmin: -123.3, ymin: 36.9, xmax: -121.4, ymax: 38.8 };
 const MISSING = -999;
 
 interface NwpsStatus {
@@ -97,15 +97,15 @@ async function getStageFlow(lid: string): Promise<StageFlow> {
   };
 }
 
-export async function getBayAreaGauges(): Promise<GaugeSummary[]> {
+export async function getGauges(): Promise<GaugeSummary[]> {
   "use cache";
   cacheLife({ stale: 120, revalidate: 300, expire: 3600 });
 
   const qs = new URLSearchParams({
-    "bbox.xmin": String(BAY_BBOX.xmin),
-    "bbox.ymin": String(BAY_BBOX.ymin),
-    "bbox.xmax": String(BAY_BBOX.xmax),
-    "bbox.ymax": String(BAY_BBOX.ymax),
+    "bbox.xmin": String(REGION.bbox.west),
+    "bbox.ymin": String(REGION.bbox.south),
+    "bbox.xmax": String(REGION.bbox.east),
+    "bbox.ymax": String(REGION.bbox.north),
     srid: "EPSG_4326",
   });
   // The regional list can take 20–30s under storm load; individual gauges respond in ~1s.

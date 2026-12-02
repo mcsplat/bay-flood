@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Wordmark, WaveEdge } from "./Wordmark";
+import { REGION } from "@/lib/region";
+import { SwitchLink } from "./RegionSwitch";
 
 interface Props {
   status: string;
@@ -11,8 +13,8 @@ export function AppHeader({ status, offline }: Props) {
   return (
     <header className="relative bg-gradient-to-br from-brand-navy to-brand-deep text-white">
       <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
-        <Link href="/" aria-label="Bay Flood Watch home" className="rounded-lg focus-visible:outline-2 focus-visible:outline-brand-foam">
-          <Wordmark tone="light" tagline="SF Bay Area · flood conditions" />
+        <Link href="/" aria-label={`${REGION.name} home`} className="rounded-lg focus-visible:outline-2 focus-visible:outline-brand-foam">
+          <Wordmark tone="light" tagline={REGION.tagline} />
         </Link>
         <div className="flex shrink-0 items-center gap-3">
           <Link href="/about" className="text-xs font-medium text-brand-foam/90 hover:text-white">
@@ -31,9 +33,12 @@ export function AppHeader({ status, offline }: Props) {
           </span>
         </div>
       </div>
-      <p className="px-4 pb-1 text-[11px] text-brand-foam/75" aria-live="polite">
-        {status}
-      </p>
+      <div className="flex items-baseline justify-between gap-3 px-4 pb-1">
+        <p className="text-[11px] text-brand-foam/75" aria-live="polite">
+          {status}
+        </p>
+        <SwitchLink tone="light" className="text-[11px]" />
+      </div>
       <WaveEdge />
     </header>
   );

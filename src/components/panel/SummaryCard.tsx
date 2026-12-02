@@ -2,6 +2,7 @@ import type { FloodAlert, GaugeSummary, TideStationReport } from "@/types/flood"
 import { ALERT_RANK, CATEGORY_COLOR, CATEGORY_LABEL, rank, worst } from "@/lib/categories";
 import { formatTime, signedFeet } from "@/lib/format";
 import { Card } from "@/components/ui/Badge";
+import { REGION } from "@/lib/region";
 
 interface Props {
   alerts: FloodAlert[];
@@ -25,7 +26,7 @@ export function SummaryCard({ alerts, gauges, tides }: Props) {
   const headline = topAlert
     ? `${topAlert.event} in effect`
     : elevated.length
-      ? "Creeks rising in parts of the Bay Area"
+      ? `Creeks rising in parts of ${REGION.place}`
       : "No active flood alerts";
 
   return (
@@ -39,7 +40,7 @@ export function SummaryCard({ alerts, gauges, tides }: Props) {
         <Stat label="Watches" value={watches} color={watches ? "#f97316" : undefined} />
         <Stat label="Advisories" value={advisories} color={advisories ? "#eab308" : undefined} />
         <Stat label="Gauges elevated" value={elevated.length} color={elevated.length ? "#eab308" : undefined} />
-        <Stat label="Bay surge" value={signedFeet(maxSurge)} color={maxSurge >= 1 ? "#f97316" : undefined} />
+        <Stat label={REGION.surgeStat} value={signedFeet(maxSurge)} color={maxSurge >= 1 ? "#f97316" : undefined} />
         <Stat label="Tide outlook" value={tideOutlook === "unknown" ? "—" : CATEGORY_LABEL[tideOutlook].split(" ")[0]} color={rank(tideOutlook) >= 1 ? CATEGORY_COLOR[tideOutlook] : undefined} />
       </dl>
       {nextRisky && (

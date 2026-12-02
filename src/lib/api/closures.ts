@@ -1,22 +1,16 @@
 import { cacheLife } from "next/cache";
 import type { RoadClosure } from "@/types/flood";
+import { REGION, cwwpFeed, inRegion } from "@/lib/region";
 import { getJson, settled } from "./http";
 import { floodReportsFrom511, type Open511Event } from "./chp511";
 
 /**
- * Caltrans Lane Closure System (CWWP2). District 4 is the Bay Area; District 5 adds
- * Santa Cruz County. Covers state highways, ramps and toll bridges, not city streets.
- * Most records are scheduled work; we keep only closures crews have marked in place.
+ * Caltrans Lane Closure System (CWWP2) for the region's districts. Covers state highways,
+ * ramps and toll bridges, not city streets. Most records are scheduled work; we keep only
+ * closures crews have marked in place.
  */
-const FEEDS = [
-  "https://cwwp2.dot.ca.gov/data/d4/lcs/lcsStatusD04.json",
-  "https://cwwp2.dot.ca.gov/data/d5/lcs/lcsStatusD05.json",
-];
-
-const BAY_COUNTIES = new Set([
-  "Alameda", "Contra Costa", "Marin", "Napa", "San Francisco",
-  "San Mateo", "Santa Clara", "Santa Cruz", "Solano", "Sonoma",
-]);
+const FEEDS = REGION.caltransDistricts.map((d) => cwwpFeed(d, "lcs"));
+const COUNTIES = new Set(REGION.counties);
 
 /** Work types that mean water or storm damage closed the road. */
 const STORM_WORK = /flood|wash ?out|slide|storm|mud|erosion|sink ?hole/i;
@@ -57,7 +51,7 @@ function toClosure({ lcs }: LcsRecord): RoadClosure | null {
   const inPlace = c.code1097.isCode1097 === "true" && c.code1098.isCode1098 !== "true" && c.code1022.isCode1022 !== "true";
   const lat = coord(begin.beginLatitude);
   const lon = coord(begin.beginLongitude);
-  if (!inPlace || lat == null || lon == null || !BAY_COUNTIES.has(begin.beginCounty)) return null;
+  if (!inPlace || lat == null || lon == null || !COUNTIES.has(begin.beginCounty) || !inRegion(lon, lat)) return null;
 
   let endLat = coord(end.endLatitude);
   let endLon = coord(end.endLongitude);
@@ -105,7 +99,7 @@ async function getChpFloodReports(): Promise<RoadClosure[]> {
   cacheLife({ stale: 120, revalidate: 300, expire: 3600 });
 
   const key = process.env.API_511_KEY;
-  if (!key) return [];
+  if (!REGION.chp511 || !key) return [];
   try {
     const url = `https://api.511.org/traffic/events?format=json&status=ACTIVE&api_key=${encodeURIComponent(key)}`;
     return floodReportsFrom511(await getJson<{ events?: Open511Event[] }>(url, { timeoutMs: 20_000 }));

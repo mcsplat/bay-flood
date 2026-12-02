@@ -1,4 +1,5 @@
 import type { Map as MlMap } from "maplibre-gl";
+import { EVAC_COLOR } from "@/lib/evacuations";
 
 /**
  * Map marker icons, drawn on a canvas at load so there are no image files to fetch.
@@ -112,6 +113,25 @@ function closureIcon(size: number, fill: string, glyph: "bar" | "wave") {
   return c;
 }
 
+/** Repeating diagonal hatch for evacuation zones, so they never read as an NWS alert area. */
+function hatch(color: string) {
+  const size = 10;
+  const { c, ctx } = canvas(size, size);
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  // One stripe plus the two corner pieces, so tiles join seamlessly.
+  ctx.moveTo(0, size);
+  ctx.lineTo(size, 0);
+  ctx.moveTo(-size / 2, size / 2);
+  ctx.lineTo(size / 2, -size / 2);
+  ctx.moveTo(size / 2, size * 1.5);
+  ctx.lineTo(size * 1.5, size / 2);
+  ctx.stroke();
+  return c;
+}
+
 function add(m: MlMap, name: string, c: HTMLCanvasElement) {
   if (m.hasImage(name)) return;
   const data = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
@@ -125,4 +145,5 @@ export function addMapIcons(m: MlMap) {
   add(m, "outage", outageIcon(24));
   add(m, "closure", closureIcon(26, CLOSURE_FILL, "bar"));
   add(m, "closure-storm", closureIcon(26, CLOSURE_STORM_FILL, "wave"));
+  for (const [status, color] of Object.entries(EVAC_COLOR)) add(m, `evac-hatch-${status}`, hatch(color));
 }

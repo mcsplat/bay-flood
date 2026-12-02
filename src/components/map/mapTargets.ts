@@ -1,12 +1,12 @@
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import type { RefObject } from "react";
-import type { FloodAlert, GaugeSummary, PowerOutage, RoadClosure, TrafficCamera } from "@/types/flood";
+import type { EvacuationZone, TsunamiZone, FloodAlert, GaugeSummary, PowerOutage, RoadClosure, TrafficCamera } from "@/types/flood";
 import type { HoverTarget } from "./interactions";
 import { gaugePopupHtml } from "./gaugePopup";
 import { outagePopupHtml } from "./outagePopup";
 import { cameraPopupHtml, clusterPopupHtml } from "./cameraPopup";
 import { closurePopupHtml } from "./closurePopup";
-import { alertLabel, cameraLabel, closureLabel, gaugeLabel, outageLabel } from "./tapLabels";
+import { alertLabel, cameraLabel, closureLabel, evacuationLabel, gaugeLabel, outageLabel, tsunamiLabel } from "./tapLabels";
 
 export interface MapIndexes {
   gauges: RefObject<Map<string, GaugeSummary>>;
@@ -14,6 +14,8 @@ export interface MapIndexes {
   cameras: RefObject<Map<string, TrafficCamera>>;
   alerts: RefObject<Map<string, FloodAlert>>;
   closures: RefObject<Map<string, RoadClosure>>;
+  evacuations: RefObject<Map<string, EvacuationZone>>;
+  tsunami: RefObject<Map<string, TsunamiZone>>;
 }
 
 type Located = { lat: number; lon: number };
@@ -26,7 +28,7 @@ function at<T extends Located>(index: RefObject<Map<string, T>>, html: (item: T)
   };
 }
 
-/** Interactive layers in priority order: gauges, then closures, outages, cameras, alert areas. */
+/** Interactive layers in priority order: markers first, then evacuation zones, tsunami hazard areas, NWS alert areas. */
 export function mapTargets(m: MlMap, idx: MapIndexes): HoverTarget[] {
   return [
     {
@@ -64,6 +66,26 @@ export function mapTargets(m: MlMap, idx: MapIndexes): HoverTarget[] {
           .then((zoom) => m.easeTo({ center, zoom: zoom + 0.5 }));
         return null;
       },
+    },
+    {
+      // Evacuation zones: like alert areas, no hover popup; a tap label on phones, a click opens details.
+      layers: ["evac-fill"],
+      describe: () => null,
+      label: (id, _p, lngLat) => {
+        const z = idx.evacuations.current.get(id);
+        return z ? { html: evacuationLabel(z), lngLat } : null;
+      },
+      select: (id) => ({ type: "evacuation", id }),
+    },
+    {
+      // Tsunami Hazard Areas: narrow coastal strips, ahead of the county-sized NWS alert areas.
+      layers: ["tsunami-fill"],
+      describe: () => null,
+      label: (id, _p, lngLat) => {
+        const z = idx.tsunami.current.get(id);
+        return z ? { html: tsunamiLabel(z), lngLat } : null;
+      },
+      select: (id) => ({ type: "tsunami", id }),
     },
     {
       // Alert areas: no hover popup (they're large), but a tap label on phones.

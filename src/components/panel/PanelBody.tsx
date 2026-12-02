@@ -1,21 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import type { Selection } from "@/types/flood";
+import type { FloodAlert, Selection, TsunamiZone } from "@/types/flood";
 import type { FloodData } from "@/hooks/useFloodData";
 import { OutlookCard } from "@/components/outlook/OutlookCard";
 import { InstallHint } from "@/components/pwa/InstallHint";
 import { CameraDetail } from "@/components/camera/CameraPanel";
 import { OutageDetail, OutageSummary } from "@/components/panel/OutagePanel";
 import { ClosureDetail, ClosureSummary } from "@/components/panel/ClosurePanel";
+import { EvacuationDetail, EvacuationSummary } from "@/components/panel/EvacuationPanel";
+import { TsunamiAlertCard, TsunamiDetail } from "@/components/panel/TsunamiPanel";
 import { SummaryCard } from "@/components/panel/SummaryCard";
 import { AlertDetail, AlertList } from "@/components/panel/AlertList";
 import { TideDetail, TideList } from "@/components/panel/TidePanel";
 import { GaugeDetailCard, GaugeList } from "@/components/panel/GaugePanel";
 import { Card, Skeleton } from "@/components/ui/Badge";
+import { REGION, SISTER } from "@/lib/region";
+import { SwitchLink } from "@/components/brand/RegionSwitch";
 
 interface Props {
   data: FloodData;
+  tsunami: TsunamiZone[];
+  tsunamiAlert: FloodAlert | null;
   selection: Selection | null;
   onSelect: (s: Selection) => void;
   onBack: () => void;
@@ -23,8 +29,8 @@ interface Props {
 }
 
 /** Everything in the side panel (desktop) or bottom sheet (phones): banners, overview or a detail view, footer. */
-export function PanelBody({ data, selection, onSelect, onBack, onFocus }: Props) {
-  const { alerts, tides, gauges, cameras, outages, closures } = data;
+export function PanelBody({ data, tsunami, tsunamiAlert, selection, onSelect, onBack, onFocus }: Props) {
+  const { alerts, tides, gauges, cameras, outages, closures, evacuations } = data;
   const find = <T,>(type: Selection["type"], list: T[] | undefined, key: (x: T) => string) =>
     selection?.type === type ? list?.find((x) => key(x) === selection.id) : undefined;
 
@@ -34,6 +40,8 @@ export function PanelBody({ data, selection, onSelect, onBack, onFocus }: Props)
   const outage = find("outage", outages?.outages, (o) => o.id);
   const camera = find("camera", cameras, (c) => c.id);
   const closure = find("closure", closures, (c) => c.id);
+  const evacuation = find("evacuation", evacuations, (z) => z.id);
+  const tsunamiZone = find("tsunami", tsunami, (z) => z.id);
 
   return (
     <div className="space-y-3 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
@@ -55,6 +63,10 @@ export function PanelBody({ data, selection, onSelect, onBack, onFocus }: Props)
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-16 w-full" />
         </Card>
+      ) : tsunamiZone ? (
+        <TsunamiDetail zone={tsunamiZone} alert={tsunamiAlert} onBack={onBack} />
+      ) : evacuation ? (
+        <EvacuationDetail zone={evacuation} onBack={onBack} />
       ) : alert ? (
         <AlertDetail alert={alert} onBack={onBack} />
       ) : tide ? (
@@ -69,6 +81,8 @@ export function PanelBody({ data, selection, onSelect, onBack, onFocus }: Props)
         <ClosureDetail closure={closure} onBack={onBack} />
       ) : (
         <>
+          {evacuations.length > 0 && <EvacuationSummary zones={evacuations} onSelect={onSelect} />}
+          {tsunamiAlert && <TsunamiAlertCard alert={tsunamiAlert} onSelect={onSelect} />}
           <SummaryCard alerts={alerts} gauges={gauges} tides={tides} />
           <OutlookCard outlook={data.outlook ?? null} error={data.outlookError} onFocus={onFocus} />
           <AlertList alerts={alerts} onSelect={onSelect} />
@@ -81,7 +95,10 @@ export function PanelBody({ data, selection, onSelect, onBack, onFocus }: Props)
       <p className="px-1 pb-2 text-[11px] leading-snug text-muted">
         Not an official warning service. Follow evacuation orders from local officials and call 911 in an emergency.{" "}
         <Link href="/about" className="underline">About this app</Link>. Data: NWS, NOAA CO-OPS, NOAA NWPS/USGS, Cal OES,
-        Caltrans, 511.org.
+        Caltrans{REGION.chp511 && ", 511.org"}.
+      </p>
+      <p className="px-1 pb-3 text-xs text-muted">
+        This map covers {REGION.place}. In {SISTER.place}? <SwitchLink />
       </p>
     </div>
   );

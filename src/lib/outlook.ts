@@ -8,6 +8,7 @@ import type {
   TimePoint,
 } from "@/types/flood";
 import { CATEGORY_LABEL, rank } from "@/lib/categories";
+import { REGION } from "@/lib/region";
 
 const HOUR = 3_600_000;
 const HEAVY_RATE = 0.15; // in/hr: storm drains and small creeks start to struggle
@@ -22,7 +23,7 @@ const fmt = new Intl.DateTimeFormat("en-US", {
 const when = (iso: string) => fmt.format(new Date(iso));
 const inches = (v: number) => `${v.toFixed(2)} in`;
 
-/** Average hourly rate across all points, for a single Bay-wide timeline. */
+/** Average hourly rate across all points, for a single region-wide timeline. */
 function bayAverage(rain: RainPoint[]): TimePoint[] {
   const byHour = new Map<string, number[]>();
   for (const p of rain) for (const h of p.hourly) byHour.set(h.t, [...(byHour.get(h.t) ?? []), h.v]);
@@ -52,17 +53,17 @@ export function buildOutlook(
   const wettest = [...rain].sort((a, b) => b.next6h - a.next6h)[0];
   if (next6 >= 0.25 && next6 > last6 * 1.2) {
     score += 1;
-    reasons.push(`Rain picking up: about ${inches(next6)} expected Bay-wide in the next 6 hours (${wettest?.name} wettest at ${inches(wettest?.next6h ?? 0)}).`);
+    reasons.push(`Rain picking up: about ${inches(next6)} expected ${REGION.wide} in the next 6 hours (${wettest?.name} wettest at ${inches(wettest?.next6h ?? 0)}).`);
   } else if (last6 >= 0.1 && next6 < last6 * 0.5) {
     score -= 1;
     reasons.push(`Rain easing: about ${inches(next6)} expected in the next 6 hours, down from ${inches(last6)} in the past 6.`);
   } else if (next6 >= 0.1) {
-    reasons.push(`Steady rain: about ${inches(next6)} expected Bay-wide in the next 6 hours.`);
+    reasons.push(`Steady rain: about ${inches(next6)} expected ${REGION.wide} in the next 6 hours.`);
   } else {
     reasons.push("Little or no rain expected in the next 6 hours.");
   }
 
-  // One Bay-wide "heaviest rain" moment, plus individual areas only when genuinely heavy.
+  // One region-wide "heaviest rain" moment, plus individual areas only when genuinely heavy.
   const bayRainAhead = bayAverage(rain).filter((h) => Date.parse(h.t) >= now - HOUR && Date.parse(h.t) <= now + 36 * HOUR);
   const bayPeak = bayRainAhead.reduce<TimePoint | null>((a, b) => (!a || b.v > a.v ? b : a), null);
   if (bayPeak && bayPeak.v >= MODERATE_RATE * 0.6) {
@@ -75,7 +76,7 @@ export function buildOutlook(
       time: bayPeak.t,
       kind: "rain",
       severity: bayPeak.v >= HEAVY_RATE ? "minor" : "action",
-      title: "Heaviest rain Bay-wide",
+      title: `Heaviest rain ${REGION.wide}`,
       detail: `~${bayPeak.v.toFixed(2)} in/hr on average · wettest next 24h: ${wettestAreas}`,
     });
   }
@@ -167,7 +168,7 @@ export function buildOutlook(
           kind: "compound",
           severity: rank(e.category) >= 2 ? "moderate" : "minor",
           title: `Rain + high tide overlap near ${s.name}`,
-          detail: `~${r.toFixed(2)} in/hr rain within 2 hours of a high tide: bayside drains back up and low spots flood more easily`,
+          detail: `~${r.toFixed(2)} in/hr rain within 2 hours of a high tide: ${REGION.tideDrains}`,
           at: [s.lon, s.lat],
         });
       }

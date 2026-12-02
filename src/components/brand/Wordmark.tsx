@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { cn } from "@/lib/format";
+import { REGION } from "@/lib/region";
 
 interface Props {
   /** "light" for use on the navy brand band, "auto" to follow the page theme */
@@ -9,7 +10,7 @@ interface Props {
   className?: string;
 }
 
-/** Logo + "Bay Flood Watch" wordmark: "Bay" set lighter, "Flood Watch" bold. */
+/** Logo + "Bay Flood Watch" wordmark: the region ("Bay", "SoCal") set lighter, "Flood Watch" bold. */
 export function Wordmark({ tone = "auto", size = "sm", tagline, className }: Props) {
   const icon = size === "md" ? 44 : 32;
   return (
@@ -31,7 +32,7 @@ export function Wordmark({ tone = "auto", size = "sm", tagline, className }: Pro
             tone === "light" ? "text-white" : "text-foreground",
           )}
         >
-          <span className="font-light opacity-90">Bay </span>
+          <span className="font-light opacity-90">{REGION.brand} </span>
           <span className="font-bold">Flood Watch</span>
         </span>
         {tagline && (

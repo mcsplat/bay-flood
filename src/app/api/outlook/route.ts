@@ -1,6 +1,6 @@
 import { cachedJson, errorJson } from "@/lib/http";
-import { getBayAreaAlerts } from "@/lib/api/nws";
-import { getBayAreaGauges } from "@/lib/api/gauges";
+import { getAlerts } from "@/lib/api/nws";
+import { getGauges } from "@/lib/api/gauges";
 import { getRainOutlook } from "@/lib/api/rain";
 import { getTideReports } from "@/lib/api/tides";
 import { buildOutlook } from "@/lib/outlook";
@@ -10,9 +10,9 @@ export async function GET() {
     // Rain is required; the other signals degrade gracefully if one upstream is down.
     const [rain, gauges, tides, alerts] = await Promise.all([
       getRainOutlook(),
-      getBayAreaGauges().catch(() => []),
+      getGauges().catch(() => []),
       getTideReports().catch(() => []),
-      getBayAreaAlerts().catch(() => []),
+      getAlerts().catch(() => []),
     ]);
     return cachedJson(buildOutlook(rain, gauges, tides, alerts), 300);
   } catch (err) {

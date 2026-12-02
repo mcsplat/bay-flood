@@ -1,21 +1,11 @@
 import { cacheLife } from "next/cache";
 import type { Feature, FeatureCollection, Geometry, Polygon, MultiPolygon } from "geojson";
 import type { AlertKind, FloodAlert } from "@/types/flood";
+import { REGION, inRegion } from "@/lib/region";
 import { getJson, settled } from "./http";
 
-/** SAME/FIPS codes for the nine Bay Area counties plus Santa Cruz. */
-const BAY_AREA_FIPS = new Set([
-  "006001", // Alameda
-  "006013", // Contra Costa
-  "006041", // Marin
-  "006055", // Napa
-  "006075", // San Francisco
-  "006081", // San Mateo
-  "006085", // Santa Clara
-  "006087", // Santa Cruz
-  "006095", // Solano
-  "006097", // Sonoma
-]);
+/** SAME/FIPS codes for the region's counties. */
+const REGION_FIPS = new Set(REGION.fips);
 
 const WATER_EVENTS = /flood|hydrologic|coastal|surf|tsunami|surge|rain/i;
 
@@ -61,7 +51,7 @@ async function mergeZones(zoneUrls: string[]): Promise<Geometry | null> {
   return { type: "MultiPolygon", coordinates: polygons } satisfies MultiPolygon;
 }
 
-export async function getBayAreaAlerts(): Promise<FloodAlert[]> {
+export async function getAlerts(): Promise<FloodAlert[]> {
   "use cache";
   cacheLife({ stale: 60, revalidate: 120, expire: 3600 });
 
@@ -71,11 +61,11 @@ export async function getBayAreaAlerts(): Promise<FloodAlert[]> {
   );
 
   const relevant = data.features.filter(({ properties: p }) => {
-    const inBayArea = p.geocode?.SAME?.some((code) => BAY_AREA_FIPS.has(code));
-    return inBayArea && WATER_EVENTS.test(p.event);
+    const inRegion = p.geocode?.SAME?.some((code) => REGION_FIPS.has(code));
+    return inRegion && WATER_EVENTS.test(p.event);
   });
 
-  return Promise.all(
+  const alerts = await Promise.all(
     relevant.map(async ({ properties: p, geometry }) => ({
       id: p.id,
       event: p.event,
@@ -91,4 +81,15 @@ export async function getBayAreaAlerts(): Promise<FloodAlert[]> {
       geometry: geometry ?? (await mergeZones(p.affectedZones)),
     })),
   );
+  // Big counties reach far past the map (San Bernardino runs to Nevada): drop alerts drawn entirely outside it.
+  return alerts.filter((a) => !a.geometry || touchesRegion(a.geometry));
+}
+
+/** True when any vertex of the alert's shape falls inside the map region. */
+function touchesRegion(g: Geometry): boolean {
+  const points: number[][] =
+    g.type === "Polygon" ? g.coordinates.flat()
+    : g.type === "MultiPolygon" ? g.coordinates.flat(2)
+    : [];
+  return !points.length || points.some(([lon, lat]) => inRegion(lon, lat));
 }

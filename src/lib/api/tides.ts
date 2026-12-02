@@ -6,15 +6,10 @@ import type {
   TimePoint,
 } from "@/types/flood";
 import { classify, worst } from "@/lib/categories";
+import { REGION, type Station } from "@/lib/region";
 import { getJson, settled } from "./http";
 
-export const TIDE_STATIONS = [
-  { id: "9414290", name: "San Francisco", lat: 37.8063, lon: -122.4659 },
-  { id: "9414863", name: "Richmond", lat: 37.9283, lon: -122.4 },
-  { id: "9414750", name: "Alameda", lat: 37.772, lon: -122.3003 },
-  { id: "9414523", name: "Redwood City", lat: 37.5068, lon: -122.2119 },
-  { id: "9415144", name: "Port Chicago", lat: 38.056, lon: -122.0395 },
-] as const;
+export const TIDE_STATIONS = REGION.tideStations;
 
 const DATA = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter";
 const META = "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations";
@@ -75,7 +70,7 @@ function predictedAt(predictions: TimePoint[], t: number): number | null {
   return null;
 }
 
-async function getStation(s: (typeof TIDE_STATIONS)[number]): Promise<TideStationReport> {
+async function getStation(s: Station): Promise<TideStationReport> {
   const now = new Date();
   const back = new Date(now.getTime() - 12 * HOUR);
   const ahead = new Date(now.getTime() + 72 * HOUR);

@@ -4,6 +4,7 @@ import { formatRelative, formatTime } from "@/lib/format";
 import { CLOSURE_FILL, CLOSURE_STORM_FILL } from "@/components/map/mapIcons";
 import { BackButton } from "./AlertList";
 import { Card, SectionTitle } from "@/components/ui/Badge";
+import { REGION } from "@/lib/region";
 
 const colorOf = (c: RoadClosure) => (c.stormRelated ? CLOSURE_STORM_FILL : CLOSURE_FILL);
 
@@ -55,7 +56,7 @@ export function ClosureSummary({ closures, onSelect }: { closures: RoadClosure[]
         </ul>
       )}
       <p className="mt-2 text-[11px] text-muted">
-        Sources: Caltrans lane closures and CHP flood reports via 511.org. State highways and bridges only; city and
+        Sources: Caltrans lane closures{REGION.chp511 && " and CHP flood reports via 511.org"}. State highways and bridges only; city and
         county roads aren&apos;t included.
       </p>
     </Card>
