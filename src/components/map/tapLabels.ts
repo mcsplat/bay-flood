@@ -3,7 +3,8 @@ import { EVAC_COLOR, zonePlace } from "@/lib/evacuations";
 import { TSUNAMI_COLOR } from "@/lib/tsunami";
 import { closureExtent, closureHeadline } from "@/lib/closures";
 import { CLOSURE_FILL, CLOSURE_STORM_FILL } from "./mapIcons";
-import { ALERT_COLOR, CATEGORY_COLOR, CATEGORY_LABEL } from "@/lib/categories";
+import { ALERT_COLOR, rank } from "@/lib/categories";
+import { gaugeStatus } from "@/lib/gaugeStatus";
 import { formatTime, trendLabel } from "@/lib/format";
 import { CAMERA_COLOR, OUTAGE_COLOR } from "./layers";
 
@@ -13,11 +14,12 @@ import { CAMERA_COLOR, OUTAGE_COLOR } from "./layers";
  */
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function label(swatch: string, shape: "dot" | "square" | "diamond", title: string, detail: string, action: string): string {
-  const radius = shape === "dot" ? "999px" : "3px";
+function label(swatch: string, shape: "dot" | "ring" | "square" | "diamond", title: string, detail: string, action: string): string {
+  const radius = shape === "dot" || shape === "ring" ? "999px" : "3px";
   const turn = shape === "diamond" ? ";transform:rotate(45deg) scale(.85)" : "";
+  const fill = shape === "ring" ? `background:#fff;border:3px solid ${swatch}` : `background:${swatch}`;
   return `<button type="button" class="tap-label">
-    <span class="tap-label-swatch" style="background:${swatch};border-radius:${radius}${turn}" aria-hidden="true"></span>
+    <span class="tap-label-swatch" style="${fill};border-radius:${radius}${turn}" aria-hidden="true"></span>
     <span class="tap-label-text">
       <span class="tap-label-title">${esc(title)}</span>
       <span class="tap-label-detail">${detail}</span>
@@ -27,11 +29,11 @@ function label(swatch: string, shape: "dot" | "square" | "diamond", title: strin
 }
 
 export function gaugeLabel(g: GaugeSummary): string {
-  const color = CATEGORY_COLOR[g.category];
-  const reading = g.observed ? `${g.observed.stage.toFixed(1)} ${esc(g.unit)}` : "No current reading";
+  const s = gaugeStatus(g);
+  const reading = g.observed && `${g.observed.stage.toFixed(1)} ${esc(g.unit)}${s.ahead ? " now" : ""}`;
   const trend = trendLabel(g.trend);
-  const status = `<span style="color:${color};font-weight:600">${esc(CATEGORY_LABEL[g.category])}</span>`;
-  return label(color, "dot", g.name, [reading, status, trend && esc(trend)].filter(Boolean).join(" · "), "Details");
+  const status = `<span style="color:${s.color};font-weight:600">${esc([s.label, s.when].filter(Boolean).join(" "))}</span>`;
+  return label(s.ahead && rank(s.now) < 1 ? s.color : s.nowColor, s.ahead && rank(s.now) < 1 ? "ring" : "dot", g.name, [reading, status, trend && esc(trend)].filter(Boolean).join(" · "), "Details");
 }
 
 export function cameraLabel(c: TrafficCamera): string {

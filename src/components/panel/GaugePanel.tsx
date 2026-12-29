@@ -3,16 +3,19 @@
 import type { GaugeDetail, GaugeSummary, Selection, TrafficCamera } from "@/types/flood";
 import { NearbyCameras } from "@/components/camera/CameraPanel";
 import { CATEGORY_COLOR, rank } from "@/lib/categories";
+import { gaugeStatus } from "@/lib/gaugeStatus";
 import { formatFeet, formatRelative, formatTime, trendLabel } from "@/lib/format";
 import { usePolling } from "@/hooks/usePolling";
 import { TimeSeriesChart, type ChartThreshold } from "@/components/charts/TimeSeriesChart";
 import { BackButton } from "./AlertList";
-import { Card, CategoryBadge, SectionTitle, Skeleton } from "@/components/ui/Badge";
+import { Card, GaugeBadge, SectionTitle, Skeleton } from "@/components/ui/Badge";
 
 export function GaugeList({ gauges, onSelect }: { gauges: GaugeSummary[]; onSelect: (s: Selection) => void }) {
+  // High right now first, then the ones only forecast to be.
   const elevated = gauges
-    .filter((g) => rank(g.category) >= 1)
-    .sort((a, b) => rank(b.category) - rank(a.category));
+    .map((g) => ({ g, status: gaugeStatus(g) }))
+    .filter(({ status }) => status.rank >= 1)
+    .sort((a, b) => Math.max(rank(b.status.now), 0) - Math.max(rank(a.status.now), 0) || b.status.rank - a.status.rank);
   const forecastPoints = gauges.filter((g) => g.forecast).length;
 
   return (
@@ -22,10 +25,10 @@ export function GaugeList({ gauges, onSelect }: { gauges: GaugeSummary[]; onSele
         {gauges.length} live gauges · {forecastPoints} with official river forecasts
       </p>
       {elevated.length === 0 ? (
-        <p className="text-sm text-muted">All gauges with flood stages are below action level.</p>
+        <p className="text-sm text-muted">All gauges with flood stages are below action level, with no flooding forecast.</p>
       ) : (
         <ul className="-mx-2 divide-y divide-border">
-          {elevated.map((g) => (
+          {elevated.map(({ g, status }) => (
             <li key={g.lid}>
               <button
                 type="button"
@@ -34,7 +37,7 @@ export function GaugeList({ gauges, onSelect }: { gauges: GaugeSummary[]; onSele
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="line-clamp-1 text-sm font-medium">{g.name}</span>
-                  <CategoryBadge category={g.category} />
+                  <GaugeBadge gauge={g} />
                 </div>
                 <p className="text-xs text-muted tabular-nums">
                   {formatFeet(g.observed?.stage)}
@@ -43,8 +46,7 @@ export function GaugeList({ gauges, onSelect }: { gauges: GaugeSummary[]; onSele
                   {" · "}
                   {formatRelative(g.observed?.time)}
                   {trendLabel(g.trend) && <span className="block">{trendLabel(g.trend)}</span>}
-                  {g.forecast && rank(g.forecast.category) > rank(g.observed?.category ?? "unknown") &&
-                    ` · forecast ${formatFeet(g.forecast.stage)} ${formatTime(g.forecast.time)}`}
+                  {status.ahead && <span className="block">Forecast peak {formatFeet(g.forecast?.stage)}, {status.when}</span>}
                 </p>
               </button>
             </li>
@@ -82,7 +84,7 @@ export function GaugeDetailCard({ summary, onBack, cameras, onSelect }: DetailPr
           <h2 className="text-base font-semibold">{summary.name}</h2>
           <p className="text-xs text-muted">NWPS gauge {summary.lid}</p>
         </div>
-        <CategoryBadge category={summary.category} />
+        <GaugeBadge gauge={summary} />
       </div>
       <div className="grid grid-cols-2 gap-2 text-sm">
         <div className="rounded-lg bg-surface-muted p-2">
@@ -92,7 +94,7 @@ export function GaugeDetailCard({ summary, onBack, cameras, onSelect }: DetailPr
           {trendLabel(summary.trend) && <p className="text-[11px] font-medium">{trendLabel(summary.trend)}</p>}
         </div>
         <div className="rounded-lg bg-surface-muted p-2">
-          <p className="text-[11px] text-muted">Forecast</p>
+          <p className="text-[11px] text-muted">Forecast peak</p>
           <p className="font-semibold tabular-nums">{summary.forecast ? formatFeet(summary.forecast.stage, 2) : "None issued"}</p>
           {summary.forecast && <p className="text-[11px] text-muted">{formatTime(summary.forecast.time)}</p>}
         </div>

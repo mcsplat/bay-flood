@@ -145,7 +145,7 @@ export function FloodMap({ alerts, gauges, tides, outages, cameras, closures, ev
     if (ready) setData("cameras", camerasGeoJson(cameras));
   }, [ready, cameras]);
 
-  useRiskPulse(map, ready && layers.gauges && gauges.some((g) => rank(g.category) >= 1));
+  useRiskPulse(map, ready && layers.gauges && gauges.some((g) => rank(g.observed?.category ?? "unknown") >= 1));
   const phone = useIsMobile();
   useTideMarkers(map, mlRef, ready, tides, layers.tides, phone, selectRef);
   // Phones: lighter radar and alert shading so markers stay readable on a small screen.

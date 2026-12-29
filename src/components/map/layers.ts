@@ -3,7 +3,8 @@ import type { EvacuationZone, TsunamiZone, FloodAlert, GaugeSummary, PowerOutage
 import { EVAC_COLOR, EVAC_RANK } from "@/lib/evacuations";
 import { TSUNAMI_COLOR } from "@/lib/tsunami";
 import { CLOSURE_FILL, CLOSURE_STORM_FILL } from "./mapIcons";
-import { ALERT_COLOR, ALERT_RANK, CATEGORY_COLOR, rank } from "@/lib/categories";
+import { ALERT_COLOR, ALERT_RANK, rank } from "@/lib/categories";
+import { gaugeStatus } from "@/lib/gaugeStatus";
 
 export const BASEMAP = {
   light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
@@ -112,17 +113,25 @@ export function alertsGeoJson(alerts: FloodAlert[]): FeatureCollection {
 export function gaugesGeoJson(gauges: GaugeSummary[]): FeatureCollection {
   return {
     type: "FeatureCollection",
-    features: gauges.map((g) => ({
-      type: "Feature",
-      geometry: { type: "Point", coordinates: [g.lon, g.lat] },
-      properties: {
-        id: g.lid,
-        name: g.name,
-        stage: g.observed ? `${g.observed.stage.toFixed(1)} ${g.unit}` : "",
-        rank: rank(g.category),
-        color: CATEGORY_COLOR[g.category],
-      },
-    })),
+    features: gauges.map((g) => {
+      const status = gaugeStatus(g);
+      return {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [g.lon, g.lat] },
+        properties: {
+          id: g.lid,
+          name: g.name,
+          stage: g.observed ? `${g.observed.stage.toFixed(1)} ${g.unit}` : "",
+          rank: status.rank,
+          // High now: solid and pulsing, with the outer ring in the worst color still to come.
+          // Only forecast to be high: a hollow ring.
+          nowRank: rank(status.now),
+          ahead: status.ahead && rank(status.now) < 1 ? 1 : 0,
+          nowColor: status.nowColor,
+          color: status.color,
+        },
+      };
+    }),
   };
 }
 
@@ -276,13 +285,13 @@ export const OVERLAY_LAYERS = [
       "symbol-sort-key": ["+", ["*", ["get", "storm"], 2], ["get", "full"]],
     },
   },
-  // At-risk gauges (action stage or worse) get a pulsing halo plus a steady ring,
+  // Gauges at action stage or worse right now get a pulsing halo plus a steady ring,
   // so they read as "pay attention" even when zoomed out among hundreds of dots.
   {
     id: "gauges-risk-pulse",
     type: "circle",
     source: "gauges",
-    filter: [">=", ["get", "rank"], 1],
+    filter: [">=", ["get", "nowRank"], 1],
     paint: {
       "circle-color": ["get", "color"],
       "circle-radius": 12,
@@ -294,9 +303,9 @@ export const OVERLAY_LAYERS = [
     id: "gauges-risk-ring",
     type: "circle",
     source: "gauges",
-    filter: [">=", ["get", "rank"], 1],
+    filter: [">=", ["get", "nowRank"], 1],
     paint: {
-      "circle-radius": ["interpolate", ["linear"], ["get", "rank"], 1, 11, 4, 14],
+      "circle-radius": ["interpolate", ["linear"], ["get", "nowRank"], 1, 11, 4, 14],
       "circle-color": "transparent",
       "circle-stroke-color": ["get", "color"],
       "circle-stroke-width": 2,
@@ -309,20 +318,20 @@ export const OVERLAY_LAYERS = [
     source: "gauges",
     layout: { "circle-sort-key": ["get", "rank"] },
     paint: {
-      "circle-color": ["get", "color"],
+      "circle-color": ["case", ["==", ["get", "ahead"], 1], "#ffffff", ["get", "nowColor"]],
       // Zoomed out, normal gauges shrink to faint specks so elevated ones stand out.
       "circle-radius": [
         "interpolate", ["linear"], ["zoom"],
-        8, ["interpolate", ["linear"], ["get", "rank"], -1, 2, 0, 2.5, 1, 7, 4, 9],
-        11, ["interpolate", ["linear"], ["get", "rank"], -1, 4, 0, 5.5, 1, 8, 4, 10],
+        8, ["case", ["==", ["get", "ahead"], 1], 5, ["interpolate", ["linear"], ["get", "rank"], -1, 2, 0, 2.5, 1, 7, 4, 9]],
+        11, ["case", ["==", ["get", "ahead"], 1], 6.5, ["interpolate", ["linear"], ["get", "rank"], -1, 4, 0, 5.5, 1, 8, 4, 10]],
       ],
       "circle-opacity": [
         "interpolate", ["linear"], ["zoom"],
         8, ["case", ["<", ["get", "rank"], 0], 0.35, ["<", ["get", "rank"], 1], 0.6, 0.95],
         11, ["case", ["<", ["get", "rank"], 0], 0.6, 0.95],
       ],
-      "circle-stroke-color": "#ffffff",
-      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, ["case", ["<", ["get", "rank"], 1], 0.5, 1.5], 11, 1.5],
+      "circle-stroke-color": ["case", ["==", ["get", "ahead"], 1], ["get", "color"], "#ffffff"],
+      "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 8, ["case", ["==", ["get", "ahead"], 1], 3, ["<", ["get", "rank"], 1], 0.5, 1.5], 11, ["case", ["==", ["get", "ahead"], 1], 3.5, 1.5]],
     },
   },
   {

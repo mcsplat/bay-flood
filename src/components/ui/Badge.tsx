@@ -1,22 +1,33 @@
-import type { AlertKind, FloodCategory } from "@/types/flood";
-import { ALERT_COLOR, CATEGORY_COLOR, CATEGORY_LABEL } from "@/lib/categories";
+import type { AlertKind, FloodCategory, GaugeSummary } from "@/types/flood";
+import { ALERT_COLOR, CATEGORY_COLOR, CATEGORY_LABEL, rank } from "@/lib/categories";
+import { gaugeStatus } from "@/lib/gaugeStatus";
 import { cn } from "@/lib/format";
 
 export function CategoryBadge({ category, className }: { category: FloodCategory; className?: string }) {
   return <Pill color={CATEGORY_COLOR[category]} label={CATEGORY_LABEL[category]} className={className} />;
 }
 
+/** A gauge's level now, or clearly marked as a forecast when the worst is still to come. */
+export function GaugeBadge({ gauge }: { gauge: GaugeSummary }) {
+  const s = gaugeStatus(gauge);
+  return <Pill color={s.color} label={s.label} hollow={!!s.ahead && rank(s.now) < 1} />;
+}
+
 export function AlertKindBadge({ kind }: { kind: AlertKind }) {
   return <Pill color={ALERT_COLOR[kind]} label={kind[0].toUpperCase() + kind.slice(1)} />;
 }
 
-function Pill({ color, label, className }: { color: string; label: string; className?: string }) {
+function Pill({ color, label, className, hollow }: { color: string; label: string; className?: string; hollow?: boolean }) {
   return (
     <span
       className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold", className)}
       style={{ color, backgroundColor: `${color}1f` }}
     >
-      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} aria-hidden />
+      <span
+        className={hollow ? "h-2 w-2 rounded-full border-2 bg-white" : "h-1.5 w-1.5 rounded-full"}
+        style={hollow ? { borderColor: color } : { backgroundColor: color }}
+        aria-hidden
+      />
       {label}
     </span>
   );

@@ -95,18 +95,20 @@ export function LayerGlyph({ layer, size = 20 }: { layer: LayerKey; size?: numbe
   }
 }
 
-function Chip({ color, shape = "dot", children }: { color: string; shape?: "dot" | "area" | "diamond"; children: ReactNode }) {
+function Chip({ color, shape = "dot", children }: { color: string; shape?: "dot" | "ring" | "area" | "diamond"; children: ReactNode }) {
   return (
     <li className="flex items-center gap-1.5">
       <span
         className={
-          shape === "dot"
+          shape === "ring"
+            ? "h-2.5 w-2.5 flex-none rounded-full border-[2.5px] bg-white"
+            : shape === "dot"
             ? "h-2.5 w-2.5 flex-none rounded-full"
             : shape === "diamond"
               ? "mx-0.5 h-2 w-2 flex-none rotate-45 rounded-[2px]"
               : "h-2.5 w-3.5 flex-none rounded-[3px] border-[1.5px]"
         }
-        style={shape === "area" ? { borderColor: color, background: `${color}33` } : { background: color }}
+        style={shape === "ring" ? { borderColor: color } : shape === "area" ? { borderColor: color, background: `${color}33` } : { background: color }}
         aria-hidden
       />
       {children}
@@ -134,8 +136,9 @@ export function LayerKeyDetail({ layer }: { layer: LayerKey }) {
             {GAUGE_KEY.map(([cat, text]) => (
               <Chip key={cat} color={CATEGORY_COLOR[cat]}>{text}</Chip>
             ))}
+            <Chip color={CATEGORY_COLOR.moderate} shape="ring">Forecast, not yet</Chip>
           </ul>
-          {note("A pulsing ring means at or near flood stage. Zoomed out, normal gauges fade to small dots.")}
+          {note("Solid and pulsing: at or near flood stage now. Hollow ring: forecast to get there, in the color of the forecast level. A different outer color means it is forecast to get worse. Zoomed out, normal gauges fade to small dots.")}
         </div>
       );
     case "evacuations":

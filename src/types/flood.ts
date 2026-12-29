@@ -72,7 +72,7 @@ export interface GaugeSummary {
   unit: string;
   observed: { stage: number; time: string; category: FloodCategory } | null;
   forecast: { stage: number; time: string; category: FloodCategory } | null;
-  /** Worst of observed and forecast categories */
+  /** Worst of observed and forecast. Blends now and later, so never display it: use gaugeStatus(). Kept for tabs opened before that existed. */
   category: FloodCategory;
   /** Official NWS stage thresholds; null when the gauge has no flood stage. */
   thresholds: TideThresholds | null;
