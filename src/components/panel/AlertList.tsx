@@ -1,22 +1,25 @@
-import type { FloodAlert, Selection } from "@/types/flood";
+import type { FeedState, FloodAlert, Selection } from "@/types/flood";
 import { ALERT_RANK } from "@/lib/categories";
 import { formatRelative, formatTime } from "@/lib/format";
-import { AlertKindBadge, Card, SectionTitle } from "@/components/ui/Badge";
+import { AlertKindBadge, Card, FeedNotice, SectionTitle } from "@/components/ui/Badge";
 import { REGION } from "@/lib/region";
 
 interface Props {
   alerts: FloodAlert[];
+  state: FeedState;
   onSelect: (s: Selection) => void;
 }
 
-export function AlertList({ alerts, onSelect }: Props) {
+export function AlertList({ alerts, state, onSelect }: Props) {
   const sorted = [...alerts].sort(
     (a, b) => ALERT_RANK[b.kind] - ALERT_RANK[a.kind] || Date.parse(a.ends ?? "") - Date.parse(b.ends ?? ""),
   );
   return (
     <Card>
       <SectionTitle>National Weather Service alerts</SectionTitle>
-      {sorted.length === 0 ? (
+      {state !== "ready" ? (
+        <FeedNotice state={state} what="alerts" />
+      ) : sorted.length === 0 ? (
         <p className="text-sm text-muted">No flood, coastal, or surf alerts for {REGION.place}.</p>
       ) : (
         <ul className="-mx-2 divide-y divide-border">

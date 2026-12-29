@@ -1,4 +1,4 @@
-import type { AlertKind, FloodCategory, GaugeSummary } from "@/types/flood";
+import type { AlertKind, FloodCategory, FeedState, GaugeSummary } from "@/types/flood";
 import { ALERT_COLOR, CATEGORY_COLOR, CATEGORY_LABEL, rank } from "@/lib/categories";
 import { gaugeStatus } from "@/lib/gaugeStatus";
 import { cn } from "@/lib/format";
@@ -42,6 +42,25 @@ export function SectionTitle({ children, action }: { children: React.ReactNode; 
     <div className="mb-2 flex items-center justify-between">
       <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">{children}</h2>
       {action}
+    </div>
+  );
+}
+
+/** Stands in for a feed's content until it answers, so a missing answer never reads as "all clear". */
+export function FeedNotice({ state, what }: { state: Exclude<FeedState, "ready">; what: string }) {
+  if (state === "failed") {
+    return (
+      <p role="status" className="text-sm">
+        <span className="font-semibold">Can&apos;t load {what} right now.</span>{" "}
+        <span className="text-muted">This doesn&apos;t mean it&apos;s clear. We&apos;ll keep trying.</span>
+      </p>
+    );
+  }
+  return (
+    <div role="status" className="space-y-2">
+      <p className="text-sm text-muted">Loading {what}…</p>
+      <Skeleton className="h-9 w-full" />
+      <Skeleton className="h-9 w-full" />
     </div>
   );
 }

@@ -64,6 +64,9 @@ export interface TideStationReport {
   outlook: FloodCategory;
 }
 
+/** Whether a feed has answered yet. "No alerts" may only be shown when it's ready. */
+export type FeedState = "loading" | "failed" | "ready";
+
 export interface GaugeSummary {
   lid: string;
   name: string;

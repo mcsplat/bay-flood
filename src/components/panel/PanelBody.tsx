@@ -54,7 +54,7 @@ export function PanelBody({ data, tsunami, tsunamiAlert, selection, onSelect, on
       )}
       {data.errors.length > 0 && (
         <p role="status" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
-          {data.errors.join(" · ")}. Showing the latest data we have.
+          {data.errors.join(" · ")}. {data.updatedAt ? "Showing the latest data we have." : ""}
         </p>
       )}
       {data.loading ? (
@@ -83,11 +83,11 @@ export function PanelBody({ data, tsunami, tsunamiAlert, selection, onSelect, on
         <>
           {evacuations.length > 0 && <EvacuationSummary zones={evacuations} onSelect={onSelect} />}
           {tsunamiAlert && <TsunamiAlertCard alert={tsunamiAlert} onSelect={onSelect} />}
-          <SummaryCard alerts={alerts} gauges={gauges} tides={tides} />
+          <SummaryCard alerts={alerts} gauges={gauges} tides={tides} feeds={data.feeds} />
           <OutlookCard outlook={data.outlook ?? null} error={data.outlookError} onFocus={onFocus} />
-          <AlertList alerts={alerts} onSelect={onSelect} />
-          <TideList tides={tides} onSelect={onSelect} />
-          <GaugeList gauges={gauges} onSelect={onSelect} />
+          <AlertList alerts={alerts} state={data.feeds.alerts} onSelect={onSelect} />
+          <TideList tides={tides} state={data.feeds.tides} onSelect={onSelect} />
+          <GaugeList gauges={gauges} state={data.feeds.gauges} onSelect={onSelect} />
           {data.closuresLoaded && <ClosureSummary closures={closures} onSelect={onSelect} />}
           {outages && <OutageSummary report={outages} onSelect={onSelect} />}
         </>

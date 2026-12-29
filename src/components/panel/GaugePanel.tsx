@@ -1,6 +1,6 @@
 "use client";
 
-import type { GaugeDetail, GaugeSummary, Selection, TrafficCamera } from "@/types/flood";
+import type { FeedState, GaugeDetail, GaugeSummary, Selection, TrafficCamera } from "@/types/flood";
 import { NearbyCameras } from "@/components/camera/CameraPanel";
 import { CATEGORY_COLOR, rank } from "@/lib/categories";
 import { gaugeStatus } from "@/lib/gaugeStatus";
@@ -8,15 +8,24 @@ import { formatFeet, formatRelative, formatTime, trendLabel } from "@/lib/format
 import { usePolling } from "@/hooks/usePolling";
 import { TimeSeriesChart, type ChartThreshold } from "@/components/charts/TimeSeriesChart";
 import { BackButton } from "./AlertList";
-import { Card, GaugeBadge, SectionTitle, Skeleton } from "@/components/ui/Badge";
+import { Card, FeedNotice, GaugeBadge, SectionTitle, Skeleton } from "@/components/ui/Badge";
 
-export function GaugeList({ gauges, onSelect }: { gauges: GaugeSummary[]; onSelect: (s: Selection) => void }) {
+export function GaugeList({ gauges, state, onSelect }: { gauges: GaugeSummary[]; state: FeedState; onSelect: (s: Selection) => void }) {
   // High right now first, then the ones only forecast to be.
   const elevated = gauges
     .map((g) => ({ g, status: gaugeStatus(g) }))
     .filter(({ status }) => status.rank >= 1)
     .sort((a, b) => Math.max(rank(b.status.now), 0) - Math.max(rank(a.status.now), 0) || b.status.rank - a.status.rank);
   const forecastPoints = gauges.filter((g) => g.forecast).length;
+
+  if (state !== "ready") {
+    return (
+      <Card>
+        <SectionTitle>Creeks &amp; rivers</SectionTitle>
+        <FeedNotice state={state} what="creek levels" />
+      </Card>
+    );
+  }
 
   return (
     <Card>
