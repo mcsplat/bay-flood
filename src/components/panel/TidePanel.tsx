@@ -1,18 +1,19 @@
 "use client";
 
-import type { Selection, TideStationReport } from "@/types/flood";
+import type { FeedState, Selection, TideStationReport } from "@/types/flood";
 import { useNow } from "@/hooks/useNow";
 import { CATEGORY_COLOR } from "@/lib/categories";
 import { formatFeet, formatTime, signedFeet } from "@/lib/format";
 import { TimeSeriesChart, type ChartThreshold } from "@/components/charts/TimeSeriesChart";
 import { BackButton } from "./AlertList";
-import { Card, CategoryBadge, SectionTitle } from "@/components/ui/Badge";
+import { Card, CategoryBadge, FeedNotice, SectionTitle } from "@/components/ui/Badge";
 import { REGION } from "@/lib/region";
 
-export function TideList({ tides, onSelect }: { tides: TideStationReport[]; onSelect: (s: Selection) => void }) {
+export function TideList({ tides, state, onSelect }: { tides: TideStationReport[]; state: FeedState; onSelect: (s: Selection) => void }) {
   return (
     <Card>
       <SectionTitle>{REGION.tidePanel}</SectionTitle>
+      {state !== "ready" && <FeedNotice state={state} what="tide levels" />}
       <ul className="-mx-2 divide-y divide-border">
         {tides.map((s) => (
           <li key={s.id}>

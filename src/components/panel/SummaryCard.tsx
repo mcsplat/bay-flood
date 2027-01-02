@@ -1,5 +1,6 @@
-import type { FloodAlert, GaugeSummary, TideStationReport } from "@/types/flood";
-import { ALERT_RANK, CATEGORY_COLOR, CATEGORY_LABEL, rank, worst } from "@/lib/categories";
+import type { FeedState, FloodAlert, GaugeSummary, TideStationReport } from "@/types/flood";
+import { ALERT_RANK, CATEGORY_COLOR, CATEGORY_LABEL, noAlertsHeadline, rank, worst } from "@/lib/categories";
+import { gaugeStatus } from "@/lib/gaugeStatus";
 import { formatTime, signedFeet } from "@/lib/format";
 import { Card } from "@/components/ui/Badge";
 import { REGION } from "@/lib/region";
@@ -8,14 +9,17 @@ interface Props {
   alerts: FloodAlert[];
   gauges: GaugeSummary[];
   tides: TideStationReport[];
+  feeds: Record<"alerts" | "gauges" | "tides", FeedState>;
 }
 
 /** One-glance "what's happening" headline, in plain language. */
-export function SummaryCard({ alerts, gauges, tides }: Props) {
+export function SummaryCard({ alerts, gauges, tides, feeds }: Props) {
   const warnings = alerts.filter((a) => a.kind === "warning").length;
   const watches = alerts.filter((a) => a.kind === "watch").length;
   const advisories = alerts.filter((a) => a.kind === "advisory").length;
-  const elevated = gauges.filter((g) => rank(g.category) >= 1);
+  const statuses = gauges.map((g) => gaugeStatus(g));
+  const highNow = statuses.filter((s) => rank(s.now) >= 1).length;
+  const highLater = statuses.filter((s) => s.ahead && rank(s.now) < 1).length;
   const tideOutlook = worst(...tides.map((t) => t.outlook));
   const maxSurge = Math.max(...tides.map((t) => t.surge ?? 0), 0);
   const nextRisky = tides
@@ -25,9 +29,13 @@ export function SummaryCard({ alerts, gauges, tides }: Props) {
   const topAlert = [...alerts].sort((a, b) => ALERT_RANK[b.kind] - ALERT_RANK[a.kind])[0];
   const headline = topAlert
     ? `${topAlert.event} in effect`
-    : elevated.length
-      ? `Creeks rising in parts of ${REGION.place}`
-      : "No active flood alerts";
+    : highNow
+      ? `Creeks high in parts of ${REGION.place}`
+      : highLater
+        ? `High creeks forecast in parts of ${REGION.place}`
+        : noAlertsHeadline(feeds.alerts);
+  // A dash, not a zero, until the feed has answered.
+  const known = (feed: keyof typeof feeds, value: string | number) => (feeds[feed] === "ready" ? value : "—");
 
   return (
     <Card className="space-y-3">
@@ -36,11 +44,11 @@ export function SummaryCard({ alerts, gauges, tides }: Props) {
         <h1 className="text-lg font-semibold leading-snug">{headline}</h1>
       </div>
       <dl className="grid grid-cols-3 gap-2 text-center">
-        <Stat label="Warnings" value={warnings} color={warnings ? "#dc2626" : undefined} />
-        <Stat label="Watches" value={watches} color={watches ? "#f97316" : undefined} />
-        <Stat label="Advisories" value={advisories} color={advisories ? "#eab308" : undefined} />
-        <Stat label="Gauges elevated" value={elevated.length} color={elevated.length ? "#eab308" : undefined} />
-        <Stat label={REGION.surgeStat} value={signedFeet(maxSurge)} color={maxSurge >= 1 ? "#f97316" : undefined} />
+        <Stat label="Warnings" value={known("alerts", warnings)} color={warnings ? "#dc2626" : undefined} />
+        <Stat label="Watches" value={known("alerts", watches)} color={watches ? "#f97316" : undefined} />
+        <Stat label="Advisories" value={known("alerts", advisories)} color={advisories ? "#eab308" : undefined} />
+        <Stat label={highLater ? `Creeks high now, ${highLater} more forecast` : "Creeks high now"} value={known("gauges", highNow)} color={highNow ? "#eab308" : undefined} />
+        <Stat label={REGION.surgeStat} value={known("tides", signedFeet(maxSurge))} color={maxSurge >= 1 ? "#f97316" : undefined} />
         <Stat label="Tide outlook" value={tideOutlook === "unknown" ? "—" : CATEGORY_LABEL[tideOutlook].split(" ")[0]} color={rank(tideOutlook) >= 1 ? CATEGORY_COLOR[tideOutlook] : undefined} />
       </dl>
       {nextRisky && (

@@ -16,6 +16,7 @@ import { TideDetail, TideList } from "@/components/panel/TidePanel";
 import { GaugeDetailCard, GaugeList } from "@/components/panel/GaugePanel";
 import { Card, Skeleton } from "@/components/ui/Badge";
 import { REGION, SISTER } from "@/lib/region";
+import { SUPPORT_URL } from "@/lib/support";
 import { SwitchLink } from "@/components/brand/RegionSwitch";
 
 interface Props {
@@ -54,7 +55,7 @@ export function PanelBody({ data, tsunami, tsunamiAlert, selection, onSelect, on
       )}
       {data.errors.length > 0 && (
         <p role="status" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600 dark:text-red-400">
-          {data.errors.join(" · ")}. Showing the latest data we have.
+          {data.errors.join(" · ")}. {data.updatedAt ? "Showing the latest data we have." : ""}
         </p>
       )}
       {data.loading ? (
@@ -83,11 +84,11 @@ export function PanelBody({ data, tsunami, tsunamiAlert, selection, onSelect, on
         <>
           {evacuations.length > 0 && <EvacuationSummary zones={evacuations} onSelect={onSelect} />}
           {tsunamiAlert && <TsunamiAlertCard alert={tsunamiAlert} onSelect={onSelect} />}
-          <SummaryCard alerts={alerts} gauges={gauges} tides={tides} />
+          <SummaryCard alerts={alerts} gauges={gauges} tides={tides} feeds={data.feeds} />
           <OutlookCard outlook={data.outlook ?? null} error={data.outlookError} onFocus={onFocus} />
-          <AlertList alerts={alerts} onSelect={onSelect} />
-          <TideList tides={tides} onSelect={onSelect} />
-          <GaugeList gauges={gauges} onSelect={onSelect} />
+          <AlertList alerts={alerts} state={data.feeds.alerts} onSelect={onSelect} />
+          <TideList tides={tides} state={data.feeds.tides} onSelect={onSelect} />
+          <GaugeList gauges={gauges} state={data.feeds.gauges} onSelect={onSelect} />
           {data.closuresLoaded && <ClosureSummary closures={closures} onSelect={onSelect} />}
           {outages && <OutageSummary report={outages} onSelect={onSelect} />}
         </>
@@ -97,8 +98,14 @@ export function PanelBody({ data, tsunami, tsunamiAlert, selection, onSelect, on
         <Link href="/about" className="underline">About this app</Link>. Data: NWS, NOAA CO-OPS, NOAA NWPS/USGS, Cal OES,
         Caltrans{REGION.chp511 && ", 511.org"}.
       </p>
-      <p className="px-1 pb-3 text-xs text-muted">
+      <p className="px-1 pb-2 text-xs text-muted">
         This map covers {REGION.place}. In {SISTER.place}? <SwitchLink />
+      </p>
+      <p className="px-1 pb-3 text-xs text-muted">
+        Free for everyone.{" "}
+        <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline-offset-2 hover:underline">
+          Help cover hosting<span className="sr-only"> (opens Ko-fi in a new tab)</span> ↗
+        </a>
       </p>
     </div>
   );

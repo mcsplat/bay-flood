@@ -72,7 +72,9 @@ export function FloodDashboard() {
     ? "Showing saved data"
     : data.updatedAt
       ? `Updated ${formatRelative(new Date(data.updatedAt).toISOString())}`
-      : "Loading live data…";
+      : data.errors.length
+        ? "Live data unavailable"
+        : "Loading live data…";
   const bottomInset = isMobile ? sheetH : 0;
 
   const body = (
@@ -110,7 +112,7 @@ export function FloodDashboard() {
           snap={snap}
           onSnapChange={setSnap}
           onHeightChange={setSheetH}
-          header={<SheetHeader evacuations={evacuations} alerts={data.alerts} outlook={data.outlook} status={status} offline={data.offline} />}
+          header={<SheetHeader evacuations={evacuations} alerts={data.alerts} alertsState={data.feeds.alerts} outlook={data.outlook} status={status} offline={data.offline || !data.updatedAt} />}
         >
           {body}
         </BottomSheet>

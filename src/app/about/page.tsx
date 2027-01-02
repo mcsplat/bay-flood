@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark, WaveEdge } from "@/components/brand/Wordmark";
 import { REGION } from "@/lib/region";
+import { SUPPORT_URL } from "@/lib/support";
 
 export const metadata: Metadata = {
   title: `About · ${REGION.name}`,
@@ -129,6 +130,23 @@ export default function AboutPage() {
           <li>Treat downed power lines as live, and stay out of standing water near them.</li>
           <li>Sign up for your county&apos;s official emergency alerts; this app does not replace them.</li>
         </ul>
+      </Section>
+
+      <Section title="Support the project">
+        <p>
+          {REGION.name} is free for everyone. If it&apos;s been useful and you&apos;d like to chip in, tips help cover
+          hosting. Tipping doesn&apos;t unlock anything: everyone sees the same map and the same alerts.
+        </p>
+        <div className="pt-1">
+          <a
+            href={SUPPORT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center rounded-lg bg-brand-navy px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-deep"
+          >
+            Leave a tip on Ko-fi<span className="sr-only"> (opens in a new tab)</span>&nbsp;↗
+          </a>
+        </div>
       </Section>
 
       <Section title="Open source">

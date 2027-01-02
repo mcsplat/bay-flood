@@ -1,4 +1,4 @@
-import type { AlertKind, FloodCategory, TideThresholds } from "@/types/flood";
+import type { AlertKind, FeedState, FloodCategory, TideThresholds } from "@/types/flood";
 
 const RANK: Record<FloodCategory, number> = {
   unknown: -1,
@@ -56,6 +56,13 @@ export const ALERT_COLOR: Record<AlertKind, string> = {
   advisory: "#eab308",
   statement: "#64748b",
 };
+
+/** The headline when there's no alert to show: only an all-clear if the alert feed has answered. */
+export function noAlertsHeadline(state: FeedState): string {
+  if (state === "loading") return "Checking alerts…";
+  if (state === "failed") return "Flood alerts unavailable";
+  return "No active flood alerts";
+}
 
 export const ALERT_RANK: Record<AlertKind, number> = {
   warning: 3,

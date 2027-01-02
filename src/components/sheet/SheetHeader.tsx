@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import type { EvacuationZone, FloodAlert, Outlook } from "@/types/flood";
+import type { EvacuationZone, FeedState, FloodAlert, Outlook } from "@/types/flood";
 import { evacuationHeadline } from "@/lib/evacuations";
-import { ALERT_RANK } from "@/lib/categories";
+import { ALERT_RANK, noAlertsHeadline } from "@/lib/categories";
 
 const DIRECTION = {
   worsening: { label: "Getting worse", arrow: "↗", className: "bg-red-500/20 text-red-200" },
@@ -14,13 +14,14 @@ const DIRECTION = {
 interface Props {
   evacuations: EvacuationZone[];
   alerts: FloodAlert[];
+  alertsState: FeedState;
   outlook: Outlook | null | undefined;
   status: string;
   offline: boolean;
 }
 
 /** The sheet's always-visible row: the one-line answer to "what's happening, and which way is it going?" */
-export function SheetHeader({ evacuations, alerts, outlook, status, offline }: Props) {
+export function SheetHeader({ evacuations, alerts, alertsState, outlook, status, offline }: Props) {
   const top = [...alerts].sort((a, b) => ALERT_RANK[b.kind] - ALERT_RANK[a.kind])[0];
   // An evacuation order or warning outranks any NWS alert in the one-line summary.
   const evac = evacuationHeadline(evacuations);
@@ -28,7 +29,7 @@ export function SheetHeader({ evacuations, alerts, outlook, status, offline }: P
     ? evac.text
     : top
       ? `${top.event}${alerts.length > 1 ? ` +${alerts.length - 1} more` : ""}`
-      : "No active flood alerts";
+      : noAlertsHeadline(alertsState);
   const dir = outlook ? DIRECTION[outlook.direction] : null;
 
   return (

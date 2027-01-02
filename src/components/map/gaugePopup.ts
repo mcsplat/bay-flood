@@ -1,5 +1,6 @@
 import type { GaugeSummary, TideThresholds } from "@/types/flood";
-import { CATEGORY_COLOR, CATEGORY_LABEL, rank } from "@/lib/categories";
+import { CATEGORY_COLOR } from "@/lib/categories";
+import { gaugeStatus } from "@/lib/gaugeStatus";
 import { formatRelative, formatTime, trendLabel } from "@/lib/format";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -58,13 +59,14 @@ function row(label: string, value: string, extra = ""): string {
 }
 
 export function gaugePopupHtml(g: GaugeSummary): string {
-  const color = CATEGORY_COLOR[g.category];
-  const atRisk = rank(g.category) >= 1;
+  const status = gaugeStatus(g);
+  const { color } = status;
+  const atRisk = status.rank >= 1;
   const current = g.observed?.stage;
   const t = g.thresholds;
 
   const badge = `<span style="display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;color:${color};background:${color}22">
-      ${atRisk ? "⚠ " : ""}${esc(CATEGORY_LABEL[g.category])}</span>`;
+      ${atRisk ? "⚠ " : ""}${esc([status.label, status.when].filter(Boolean).join(" "))}</span>`;
 
   let body: string;
   if (current == null) {
