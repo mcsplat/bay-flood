@@ -7,7 +7,8 @@ import type { Map as MlMap, RasterTileSource } from "maplibre-gl";
  * NWS NEXRAD base-reflectivity mosaic, tiled by the Iowa Environmental Mesonet.
  * Updated every 5 minutes; past frames are published as "-mNNm" (minutes ago).
  */
-const IEM = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913";
+// The tile cache moved here; the old mesonet.agron.iastate.edu path redirects without CORS headers, which browsers block.
+const IEM = "https://iem.weather.im/cache/tile.py/1.0.0/nexrad-n0q-900913";
 const META = "https://mesonet.agron.iastate.edu/data/gis/images/4326/USCOMP/n0q_0.json";
 export const RADAR_FRAMES = [50, 40, 30, 20, 10, 0]; // minutes before the latest scan
 const FIVE_MIN = 5 * 60_000;
