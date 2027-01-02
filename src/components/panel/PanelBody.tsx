@@ -16,6 +16,7 @@ import { TideDetail, TideList } from "@/components/panel/TidePanel";
 import { GaugeDetailCard, GaugeList } from "@/components/panel/GaugePanel";
 import { Card, Skeleton } from "@/components/ui/Badge";
 import { REGION, SISTER } from "@/lib/region";
+import { SUPPORT_URL } from "@/lib/support";
 import { SwitchLink } from "@/components/brand/RegionSwitch";
 
 interface Props {
@@ -97,8 +98,14 @@ export function PanelBody({ data, tsunami, tsunamiAlert, selection, onSelect, on
         <Link href="/about" className="underline">About this app</Link>. Data: NWS, NOAA CO-OPS, NOAA NWPS/USGS, Cal OES,
         Caltrans{REGION.chp511 && ", 511.org"}.
       </p>
-      <p className="px-1 pb-3 text-xs text-muted">
+      <p className="px-1 pb-2 text-xs text-muted">
         This map covers {REGION.place}. In {SISTER.place}? <SwitchLink />
+      </p>
+      <p className="px-1 pb-3 text-xs text-muted">
+        Free for everyone.{" "}
+        <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline-offset-2 hover:underline">
+          Help cover hosting<span className="sr-only"> (opens Ko-fi in a new tab)</span> ↗
+        </a>
       </p>
     </div>
   );
